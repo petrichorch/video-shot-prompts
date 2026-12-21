@@ -29,7 +29,7 @@ Before the first asset write, create any missing library directories with `mkdir
 
 Before analyzing or publishing, check the actual skill directory and executable health. Do not infer that configuration is missing just because it is not inside the user's current video workspace:
 
-- Skill directory: `${CODEX_HOME:-$HOME/.codex}/skills/video-shot-prompts/`.
+- Skill directory: use the absolute path reported by the installer. The default is `${CODEX_HOME:-$HOME/.codex}/skills/video-shot-prompts/`. If installed with `--install-dir`, substitute that directory for the default in every command below.
 - Image generation routing: check whether a native ImageGen (`image-gen`) tool is available before reading or using any APIYi credential. When it is available, use native ImageGen for all preview generation and image editing. Read the first non-empty, non-comment line of `.apiyi-key` only when native ImageGen is unavailable and the APIYi fallback is actually needed.
 - TiKHub API key: read the first non-empty, non-comment line of `.tikhub-api-key` in that directory.
 - Buffer API key: read the first non-empty, non-comment line of `.buffer-api-key` in that directory, or use `BUFFER_API_KEY`.
@@ -119,7 +119,7 @@ the source. Generate new frames for the reconstructed pet and do not reuse the
 source video's pixels, overlays, watermark, or audio.
 
 For scheduled cloud drafts, first update the GitHub checkout with
-`git pull --ff-only origin main`, run `bash scripts/install-skill.sh`, and then
+`git pull --ff-only origin main`, run the installer as shown in the scheduled-review prompt, and then
 read the newly installed `SKILL.md`. Require a clean checkout and never reset or
 discard user changes. Use the ready prompt in
 `references/scheduled-review-prompt.md`.
