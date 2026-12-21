@@ -13,6 +13,16 @@ bash scripts/install-skill.sh
 The default destination is
 `${CODEX_HOME:-$HOME/.codex}/skills/video-shot-prompts`.
 
+If the default destination is read-only, install into a fresh writable
+directory. Use the printed absolute path to read `SKILL.md` and run its scripts:
+
+```sh
+skill_dir="$(mktemp -d "$PWD/.video-shot-prompts.XXXXXXXX")"
+bash scripts/install-skill.sh --install-dir "$skill_dir"
+```
+
+The installer copies only shipped runtime files and does not require `rsync`.
+
 ## Codex Cloud
 
 Add this command to the repository environment setup after cloning:
