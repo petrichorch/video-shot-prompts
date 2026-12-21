@@ -6,21 +6,45 @@ SOURCE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CODEX_ROOT="${CODEX_HOME:-$HOME/.codex}"
 TARGET_DIR="$CODEX_ROOT/skills/video-shot-prompts"
 
-mkdir -p "$CODEX_ROOT/skills" "$TARGET_DIR"
+case "${1:-}" in
+  --install-dir)
+    if [[ $# != 2 || "$2" != /* ]]; then
+      printf 'Usage: %s [--install-dir /absolute/path]\n' "$0" >&2
+      exit 2
+    fi
+    TARGET_DIR="$2"
+    ;;
+  --help|-h)
+    printf 'Usage: %s [--install-dir /absolute/path]\n' "$0"
+    exit 0
+    ;;
+  '')
+    ;;
+  *)
+    printf 'Unknown argument: %s\n' "$1" >&2
+    exit 2
+    ;;
+esac
+
+mkdir -p "$TARGET_DIR"
+TARGET_DIR="$(cd "$TARGET_DIR" && pwd -P)"
 
 if [[ "$SOURCE_DIR" != "$TARGET_DIR" ]]; then
-  rsync -a --delete \
-    --exclude '.git/' \
-    --exclude '.gitignore' \
-    --exclude 'AGENTS.md' \
-    --exclude 'README.md' \
-    --exclude 'node_modules/' \
-    --exclude '.apiyi-key' \
-    --exclude '.tikhub-api-key' \
-    --exclude '.buffer-api-key' \
-    --exclude '.tencent-cos-secret-id' \
-    --exclude '.tencent-cos-secret-key' \
-    "$SOURCE_DIR/" "$TARGET_DIR/"
+  # Copy only shipped runtime assets; never copy checkout credentials, Git
+  # metadata, working media, or preinstalled dependencies.
+  runtime_entries=(SKILL.md agents assets references scripts package.json package-lock.json)
+  for entry in "${runtime_entries[@]}"; do
+    case "$TARGET_DIR/" in
+      "$SOURCE_DIR/$entry/"*) printf 'Install directory overlaps source assets.\n' >&2; exit 2 ;;
+    esac
+    if [[ -L "$TARGET_DIR/$entry" ]]; then
+      printf 'Refusing to replace symlink: %s\n' "$TARGET_DIR/$entry" >&2
+      exit 2
+    fi
+  done
+  for entry in "${runtime_entries[@]}"; do
+    cp -R "$SOURCE_DIR/$entry" "$TARGET_DIR/"
+  done
 fi
 
 write_secret_if_set() {
@@ -28,8 +52,11 @@ write_secret_if_set() {
   local destination_name="$2"
   local variable_value="${!variable_name:-}"
   if [[ -n "$variable_value" ]]; then
-    printf '%s\n' "$variable_value" > "$TARGET_DIR/$destination_name"
-    chmod 600 "$TARGET_DIR/$destination_name"
+    local temporary_file
+    temporary_file="$(mktemp "$TARGET_DIR/$destination_name.XXXXXXXX")"
+    printf '%s\n' "$variable_value" > "$temporary_file"
+    chmod 600 "$temporary_file"
+    mv -f "$temporary_file" "$TARGET_DIR/$destination_name"
   fi
 }
 
@@ -45,7 +72,7 @@ for secret_file in \
   .buffer-api-key \
   .tencent-cos-secret-id \
   .tencent-cos-secret-key; do
-  if [[ -f "$TARGET_DIR/$secret_file" ]]; then
+  if [[ -f "$TARGET_DIR/$secret_file" && ! -L "$TARGET_DIR/$secret_file" ]]; then
     chmod 600 "$TARGET_DIR/$secret_file"
   fi
 done
